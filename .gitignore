@@ -1,0 +1,11 @@
+# ALL IGNORE
+/*
+
+# EXCEPT
+!/.gitignore
+!/statusline.sh
+!/CLAUDE.md
+!/skills/
+
+# INCLUDE THIS SUBFOLDERS TO IGNORE
+/skills/synced
