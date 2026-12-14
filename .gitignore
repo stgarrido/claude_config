@@ -9,3 +9,5 @@
 
 # INCLUDE THIS SUBFOLDERS TO IGNORE
 /skills/synced
+/skills/cv-generation/output/
+/skills/cv-generation/data/
