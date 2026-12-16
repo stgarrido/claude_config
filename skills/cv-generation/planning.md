@@ -10,7 +10,7 @@ Plan para desarrollar la skill que genera un CV adaptado a una oferta de trabajo
 
 | Componente | Rol | Dónde va (sección 3) |
 |---|---|---|
-| `cv_master.md` | Perfil completo; fuente única de contenido | Fuera de la skill (datos del usuario) |
+| `cv_master.md` | Perfil completo; fuente única de contenido | `data/` (datos del usuario, solo lectura) |
 | Reglas | Cómo elegir, redactar y dar formato | `SKILL.md` (generales) + `references/` (detalladas) |
 | Plantilla `.docx` ATS | Diseño del CV final | `assets/` |
 | Script que extrae la oferta | URL o texto → `job.json` | `scripts/` |
@@ -120,8 +120,8 @@ Convenciones:
 | Plantilla `.docx` | `assets/cv_template_ats.docx` | Es parte del resultado; Claude no la lee |
 | Scripts de Python | `scripts/` | Se ejecutan |
 | Ofertas de ejemplo y tests | `evals/` (opcional) | Casos de prueba; no forman parte del uso normal |
-| `cv_master.md` | **Fuera de la skill** (sección 3.4) | Son datos del usuario, no parte del procedimiento |
-| CVs generados | **Fuera de la skill** | Son resultados |
+| `cv_master.md` | `data/` (sección 3.4, en `.gitignore`) | Son datos del usuario, no parte del procedimiento |
+| CVs generados | `output/<postulación>/` (sección 3.4, en `.gitignore`) | Son resultados |
 
 **¿Reglas en `SKILL.md` o en `references/`?** Criterio:
 
@@ -146,6 +146,8 @@ Convenciones:
 │   └── docx_lib.py               ← (opcional) funciones XML compartidas por build y check
 ├── assets/
 │   └── cv_template_ats.docx      ← diseño base del CV
+├── data/                         ← datos personales (en .gitignore; ver 3.4)
+├── output/                       ← CVs generados (en .gitignore; ver 3.4)
 └── evals/                        ← opcional
     ├── casos/
     │   ├── oferta_backend_es.txt
@@ -161,16 +163,18 @@ Convenciones:
         └── test_check_ats.py
 ```
 
-### 3.4 Datos del usuario y resultados (fuera de la skill)
+### 3.4 Datos del usuario y resultados (`data/` y `output/`)
 
-El estándar no define una carpeta para datos personales, porque una skill es un procedimiento reutilizable. Lo recomendado es dejarlos fuera e indicar la ruta en `SKILL.md`:
+El estándar no define carpetas para datos personales ni resultados; se usan dos carpetas propias dentro de la skill, ambas excluidas en `.gitignore`:
 
 ```
-~/Documentos/cv/
-├── cv_master.md
-├── certificates/
-└── postulaciones/
-    └── AAAA-MM-DD_empresa_cargo/   ← una carpeta por postulación
+cv-generation/
+├── data/                             ← SOLO LECTURA para la skill
+│   ├── cv_master.md
+│   ├── CV 2026.docx
+│   └── certificates/
+└── output/                           ← única carpeta donde la skill escribe
+    └── AAAA-MM-DD_empresa_cargo/     ← una carpeta por postulación
         ├── oferta.html / oferta.txt  ← copia de la oferta (las publicaciones se borran)
         ├── job.json
         ├── cv_content.json
@@ -179,9 +183,10 @@ El estándar no define una carpeta para datos personales, porque una skill es un
         └── reporte.md                ← cobertura, brechas, temas para la entrevista
 ```
 
-- `SKILL.md` declara la ruta por defecto (`~/Documentos/cv/cv_master.md`); si no existe, Claude pregunta dónde está.
-- Ventajas: la skill funciona con el maestro de cualquier persona, y si `~/.claude` está versionado en git, tus datos (y los de tus referencias) no se publican.
-- Si prefieres tenerlo dentro de la skill, usa una carpeta propia y explícita como `data/` (no `assets/`, porque Claude sí lo lee, ni `references/`, porque no es documentación) y exclúyela en `.gitignore`.
+- **`data/` y `output/` no se unifican:** `data/` es la fuente (la escribe la persona y perderla es perder trabajo) y `output/` es regenerable (la escriben los scripts). Separarlas permite la regla "la skill nunca escribe en `data/`".
+- `SKILL.md` declara la ruta por defecto (`data/cv_master.md`); si no existe, Claude pregunta dónde está.
+- No se usa `assets/` para los datos (es para plantillas que no se leen) ni `references/` (es documentación de la skill).
+- Al compartir la skill, `data/` y `output/` no viajan (están en `.gitignore`); cada persona crea su propio `data/cv_master.md`.
 
 ---
 
@@ -336,8 +341,8 @@ Genera un CV en .docx (y PDF) adaptado a una oferta, usando solo contenido de cv
 
 ## Entradas
 - URL de la oferta: $ARGUMENTS (si no hay, pide la URL o el texto de la oferta).
-- CV maestro: ~/Documentos/cv/cv_master.md (si no existe, pregunta la ruta).
-- Carpeta de salida: ~/Documentos/cv/postulaciones/<AAAA-MM-DD>_<empresa>_<cargo>/
+- CV maestro: data/cv_master.md (si no existe, pregunta la ruta). data/ es solo lectura.
+- Carpeta de salida: output/<AAAA-MM-DD>_<empresa>_<cargo>/
 
 ## Reglas que aplican siempre
 1. Fuerte pero honesto: cada bullet debe salir de un ítem del maestro (campo "origen").
@@ -395,7 +400,7 @@ Recibe el `.docx` (y el `.pdf` si existe), `job.json` y el maestro. Imprime un *
 | Sin imágenes ni cuadros de texto | No hay `<w:drawing>`, `<w:pict>`, `<w:txbxContent>` | error |
 | Sin encabezado/pie con datos | No existen `word/header*.xml` / `footer*.xml` con texto | error |
 | Sin texto oculto | No hay `<w:vanish/>`, color blanco (`FFFFFF`) ni tamaño < 16 (8 pt) | error |
-| Fuente estándar | Solo Arial, Calibri o Times New Roman | error |
+| Fuente | Solo Cambria (en estilos y en cualquier `w:rFonts` del documento). Al convertir a PDF, LibreOffice la reemplaza por Caladea (mismas medidas), así que el conteo de páginas es válido | error |
 | Páginas | `pdfinfo` sobre el PDF: 1 = OK, 2 = aviso, > 2 = error | error/aviso |
 | Trazabilidad | Cada `origen` de `cv_content.json` existe en el maestro | error |
 | Cobertura de palabras clave | % de `analisis.palabras_clave` presentes literalmente (sin distinguir mayúsculas); lista de faltantes | informativo |
@@ -466,15 +471,15 @@ Cada fase deja algo que funciona y se puede probar por separado.
 
 ### Fase 0 — Estructura (≈30 min)
 - [ ] Crear `references/`, `scripts/`, `assets/` y (opcional) `evals/` dentro de `~/.claude/skills/cv-generation/`.
-- [ ] Crear la carpeta de datos fuera de la skill (`~/Documentos/cv/` con `postulaciones/`) y dejar ahí `cv_master.md`.
-- [ ] Si `~/.claude` está en git, confirmar que nada de la carpeta de datos queda versionado.
-- **Criterio:** el árbol coincide con la sección 3.3 y la carpeta de datos con la 3.4.
+- [x] `data/` y `output/` dentro de la skill, excluidas en `.gitignore` (`/skills/cv-generation/data/` y `/skills/cv-generation/output/`).
+- [ ] Confirmar con `git status` que nada de `data/` ni `output/` aparece como versionable.
+- **Criterio:** el árbol coincide con la sección 3.3 y `data/` / `output/` con la 3.4.
 
 ### Fase 1 — Esquema del maestro (≈1 h)
 - [ ] Escribir `references/esquema-master.md`.
-- [ ] Ajustar `cv_master.md` al esquema: IDs, etiquetas, fechas `AAAA-MM`.
-- [ ] Crear `evals/fixtures/cv_master_ejemplo.md` con una persona ficticia.
-- **Criterio:** todos los bullets tienen un ID único (`grep -oE '\[[A-Z]+-[0-9]+\]' cv_master.md | sort | uniq -d` → sin resultados).
+- [ ] Crear `evals/fixtures/cv_master_ejemplo.md` con una persona ficticia que siga el esquema.
+- **Criterio:** todos los bullets del maestro ficticio tienen un ID único (`grep -oE '\[[A-Z]+-[0-9]+\]' evals/fixtures/cv_master_ejemplo.md | sort | uniq -d` → sin resultados).
+- Fuera de alcance: llenar o adaptar `data/cv_master.md` real; lo hace la persona (o la futura skill `cv-master`).
 
 ### Fase 2 — Contrato JSON (≈1 h)
 - [ ] Escribir `references/esquema-json.md` con ejemplos completos y descripción de campos.
@@ -533,6 +538,6 @@ Cada fase deja algo que funciona y se puede probar por separado.
 | El portal bloquea la lectura | Código 2 → texto pegado; nunca intentar saltarse el bloqueo |
 | El CV pasa de 2 páginas | `pdfinfo` en `check_ats.py` + orden de recorte en `seleccion.md` |
 | Cambiar la plantilla rompe el formato ATS | `check_ats.py` corre siempre después de `build_cv.py`; tests en `evals/tests/` |
-| Datos personales versionados | Datos fuera de la skill (sección 3.4) |
+| Datos personales versionados | `data/` y `output/` en `.gitignore` (sección 3.4) |
 | El maestro cambia y los IDs se desordenan | Regla "los IDs nunca se renumeran" en `esquema-master.md` |
 | Incluir algo no realizado | Etiqueta `{pendiente}` + recordatorio en el reporte |

@@ -4,12 +4,12 @@ Recopilados el 2026-12-10 durante la revisión del CV maestro. Pendiente de impl
 
 ## Archivos
 
-- `assert/cv_master.md`: CV maestro. Fuente única de toda la información del CV (contenido revisado y verificado).
-- `assert/CV 2026.docx`: versión final con formato, usada como referencia visual.
-- `assert/cv_template.docx`: plantilla original del usuario (referencia de estilo).
-- `assert/cv_template_ats.docx`: plantilla compatible con ATS generada el 2026-12-10 (1 página, sin tablas ni tabulaciones, solo marcadores). Corregida el 2026-12-14: Cambria definida en los estilos (no como formato directo), texto alineado a la izquierda, título del documento vacío y estilos sin uso eliminados.
+- `data/cv_master.md`: CV maestro. Fuente única de toda la información del CV (contenido revisado y verificado).
+- `data/CV 2026.docx`: versión final con formato, usada como referencia visual.
+- `assets/cv_template.docx`: plantilla original del usuario (referencia de estilo).
+- `assets/cv_template_ats.docx`: plantilla compatible con ATS generada el 2026-12-10 (1 página, sin tablas ni tabulaciones, solo marcadores). Corregida el 2026-12-14: Cambria definida en los estilos (no como formato directo), texto alineado a la izquierda, título del documento vacío y estilos sin uso eliminados.
 - `scripts/build_template.py`: script en Python estándar (sin dependencias) que genera `cv_template_ats.docx`. Uso: `python3 scripts/build_template.py <salida.docx>`. Base para el futuro `build_cv.py`, que debe recibir el contenido seleccionado de `cv_master.md`.
-- `assert/certificates/`: PDFs de los 5 certificados de Udemy (incluye Cybersecurity Awareness, que no está en `cv_master.md` por baja relevancia).
+- `data/certificates/`: PDFs de los 5 certificados de Udemy (incluye Cybersecurity Awareness, que no está en `cv_master.md` por baja relevancia).
 - `SKILL.md`: solo tiene el encabezado (frontmatter), sin instrucciones.
 
 ### Pendiente en `cv_master.md`
@@ -86,7 +86,7 @@ Los riesgos reales con los ATS son la lectura incorrecta del CV y la falta de pa
 4. **Datos de contacto en el cuerpo**, nunca en el encabezado o pie de página.
 5. **Títulos de sección estándar:** "Perfil Profesional", "Experiencia Laboral", "Educación", "Habilidades" (o sus equivalentes en inglés).
 6. **Fechas en formato uniforme**, sin comas: "Dic 2024 – Nov 2026" o "12/2024 – 11/2026".
-7. **Fuente estándar:** Cambria (principal, definida en los estilos de `cv_template_ats.docx`), Calibri, Arial o Times New Roman.
+7. **Fuente:** solo Cambria, definida en los estilos de `cv_template_ats.docx` (no como formato directo). Se usa en todo el desarrollo: plantilla, `build_cv.py` y `check_ats.py`.
 8. **Salida en .docx o PDF con texto seleccionable**, nunca escaneado ni como imagen.
 9. **Separador visible entre institución/empresa y ubicación** (por ejemplo "Universidad de Concepción | Concepción, Chile") en lugar de alinear con tabulaciones.
 10. **Nunca texto oculto** (palabras en blanco o de tamaño mínimo).
