@@ -19,7 +19,10 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
    filtros ATS; tu trabajo es solo el contenido. Nunca modifiques la plantilla ni generes el .docx
    de otra forma que no sea `scripts/build_cv.py`.
 4. **Idioma:** el CV va en el idioma de la oferta (español o inglés).
-5. **Todo lo generado va en** `output/<AAAA-MM-DD>_<empresa>_<cargo>/`.
+5. **Carpeta de salida:** una por postulación, `output/<AAAA-MM-DD>_<empresa>_<cargo>/`, en
+   minúsculas, sin tildes y con `-` en lugar de espacios (ej.:
+   `2026-12-17_metrica-chile_desarrollador-php-laravel`). Contiene `oferta.md` (copia de la
+   oferta), `contenido.json` (contenido del CV) y el CV en .docx y PDF. Todo lo generado va ahí.
 6. **Rutas:** `data/`, `output/`, `scripts/` y `assets/` son relativas al directorio base de la
    skill (el que indica Claude Code al cargarla), no al directorio de trabajo. Solo la ruta de
    `--file` se resuelve desde el directorio de trabajo.
@@ -39,8 +42,9 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
      de `assets/oferta_template.md` y vuelva a ejecutar con `--file`.
    - `--file=<ruta>`: si es un archivo, léelo; si es un directorio, busca dentro un archivo `.md`
      o `.txt` (si hay varios, pregunta cuál usar). Las rutas relativas se resuelven desde el
-     directorio de trabajo actual. Copia el archivo a la carpeta de salida con `cp` (no lo
-     reescribas). Si el archivo ya está dentro de `output/`, usa su carpeta como carpeta de salida.
+     directorio de trabajo actual. Si el archivo ya está dentro de `output/`, usa su carpeta como
+     carpeta de salida. Si no, después del paso 2 (cuando conozcas empresa y cargo) crea la
+     carpeta de salida y copia ahí el archivo como `oferta.md` con `cp` (no lo reescribas).
    - Sin argumentos o con un formato distinto: muestra el uso
      (`/cv-generation --url=<url>` o `/cv-generation --file=<ruta>`) y pide uno de los dos.
 
