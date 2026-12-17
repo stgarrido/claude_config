@@ -48,8 +48,11 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
 3. **Seleccionar del maestro.** Lee `data/cv_master.md` y elige:
    - Bullets por trabajo: los 2 más recientes, 4–5; el anterior, 3–4; prácticas, 0–2 o se omiten.
      Prioriza los que responden a requisitos excluyentes y los más diferenciadores.
-   - Cursos de educación, habilidades, cursos/certificaciones y actividades relevantes para el
-     cargo; omite lo que no aporta (por ejemplo, hardware en una oferta de backend).
+   - Cursos de educación, habilidades y cursos/certificaciones relevantes para el cargo; omite lo
+     que no aporta (por ejemplo, hardware en una oferta de backend).
+   - Actividades: inclúyelas siempre, aunque no se relacionen con la oferta. Exposiciones,
+     publicaciones, representación estudiantil o voluntariado muestran habilidades blandas
+     (comunicación, liderazgo, trabajo en equipo) que suman en cualquier postulación.
 
 4. **Pedir aprobación.** Muestra la selección en una tabla (sección | qué incluyes | por qué) y las
    palabras clave de la oferta que el maestro no respalda. **No generes nada hasta que el
@@ -87,7 +90,8 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
        página 2. Si no cabe, recorta en este orden: bullets del trabajo más antiguo (u omite la
        práctica), bullets menos relevantes de los demás trabajos, y acorta el perfil.
      - Página 2: educación, habilidades, cursos, actividades y referencias. Si no cabe, recorta en
-       este orden: referencias → "Referencias disponibles a solicitud", actividades, cursos.
+       este orden: referencias → "Referencias disponibles a solicitud", cursos menos relevantes,
+       y acorta la redacción de las actividades (sin eliminarlas ni quitar sus URLs).
      - `build_cv.py` imprime `paginas` y `distribucion_ok`. Si `distribucion_ok` es `false`,
        recorta según lo anterior y vuelve al paso 6 (si la página 2 no comienza con Educación, es
        la experiencia la que no cabe en la página 1).
