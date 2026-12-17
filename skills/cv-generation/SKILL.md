@@ -27,10 +27,14 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
 ## Flujo
 
 1. **Obtener la oferta.** Lee los argumentos ($ARGUMENTS):
-   - `--url=<url>`: lee la página y pide su texto completo, sin resumir. Si la página pide iniciar
-     sesión o no trae la descripción (pasa a menudo con LinkedIn e Indeed), pide al usuario que
-     pegue el texto o que use `--file`. Guarda el texto en `oferta.txt` dentro de la carpeta de
-     salida (las ofertas se despublican).
+   - `--url=<url>`: ejecuta `python3 scripts/extract_job.py "<url>"`. El script copia el texto
+     de la oferta tal cual en `output/<AAAA-MM-DD>_<empresa>_<cargo>/oferta.md` e imprime la
+     carpeta creada, que es la carpeta de salida; después lee ese `oferta.md`. No uses WebFetch ni
+     reescribas la oferta: resumirla puede omitir palabras clave. Si la carpeta se llama
+     `<AAAA-MM-DD>_oferta` (sin empresa ni cargo), renómbrala con `mv` después del paso 2.
+     Si termina con código 2 (la página pide iniciar sesión, la bloquea o no trae la oferta; pasa
+     a menudo con LinkedIn e Indeed), pide al usuario que guarde la oferta en un archivo a partir
+     de `assets/oferta_template.md` y vuelva a ejecutar con `--file`.
    - `--file=<ruta>`: si es un archivo, léelo; si es un directorio, busca dentro un archivo `.md`
      o `.txt` (si hay varios, pregunta cuál usar). Las rutas relativas se resuelven desde el
      directorio de trabajo actual. Copia el archivo a la carpeta de salida con `cp` (no lo
