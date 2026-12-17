@@ -23,6 +23,8 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
 6. **Rutas:** `data/`, `output/`, `scripts/` y `assets/` son relativas al directorio base de la
    skill (el que indica Claude Code al cargarla), no al directorio de trabajo. Solo la ruta de
    `--file` se resuelve desde el directorio de trabajo.
+7. **Si `data/cv_master.md` no existe**, detente y explica al usuario que debe crearlo a partir de
+   `assets/cv_master_template.md`. No generes un CV sin el maestro ni lo inventes.
 
 ## Flujo
 
