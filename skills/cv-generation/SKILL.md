@@ -1,7 +1,7 @@
 ---
 name: cv-generation
-description: Genera un CV adaptado a una oferta de trabajo específica a partir de data/cv_master.md. Usar cuando el usuario ejecuta /cv-generation <url>, comparte el link o el texto de una oferta (LinkedIn, Indeed, Get on Board, Chiletrabajos, etc.) y pide un CV o currículum para postular.
-argument-hint: "[url-de-la-oferta]"
+description: Genera un CV adaptado a una oferta de trabajo específica a partir de data/cv_master.md. Usar cuando el usuario ejecuta /cv-generation --url=<url> o /cv-generation --file=<ruta>, comparte el link, el archivo o el texto de una oferta (LinkedIn, Indeed, Get on Board, Chiletrabajos, etc.) y pide un CV o currículum para postular.
+argument-hint: "--url=<url-de-la-oferta> | --file=<ruta-archivo-o-directorio>"
 ---
 
 # Generación de CV por oferta
@@ -23,9 +23,17 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
 
 ## Flujo
 
-1. **Obtener la oferta.** Lee la URL recibida ($ARGUMENTS). Si la página pide iniciar sesión o no
-   trae la descripción (pasa a menudo con LinkedIn e Indeed), pide al usuario que pegue el texto.
-   Guarda una copia en `oferta.txt` dentro de la carpeta de salida (las ofertas se despublican).
+1. **Obtener la oferta.** Lee los argumentos ($ARGUMENTS):
+   - `--url=<url>`: lee la página y pide su texto completo, sin resumir. Si la página pide iniciar
+     sesión o no trae la descripción (pasa a menudo con LinkedIn e Indeed), pide al usuario que
+     pegue el texto o que use `--file`. Guarda el texto en `oferta.txt` dentro de la carpeta de
+     salida (las ofertas se despublican).
+   - `--file=<ruta>`: si es un archivo, léelo; si es un directorio, busca dentro un archivo `.md`
+     o `.txt` (si hay varios, pregunta cuál usar). Las rutas relativas se resuelven desde el
+     directorio de trabajo actual. Copia el archivo a la carpeta de salida con `cp` (no lo
+     reescribas). Si el archivo ya está dentro de `output/`, usa su carpeta como carpeta de salida.
+   - Sin argumentos o con un formato distinto: muestra el uso
+     (`/cv-generation --url=<url>` o `/cv-generation --file=<ruta>`) y pide uno de los dos.
 
 2. **Analizar la oferta.** Identifica el cargo, la empresa, el idioma, los requisitos excluyentes,
    los deseables y las palabras clave tal como aparecen escritas (si dice "CI/CD", es "CI/CD").
@@ -57,6 +65,8 @@ y rellenando la plantilla `assets/cv_template_ats.docx`.
      "Idiomas" siempre va al final. No uses "Otros" ni "Varios".
    - **Fechas** en formato `AAAA-MM` (o `AAAA`) en `contenido.json`; `null` en el fin significa
      trabajo actual. El script las escribe en el CV como "Dic 2024 – Presente" o "Dec 2024 – Present".
+   - **URLs:** si un ítem del maestro incluye una URL (por ejemplo, la de un paper o un proyecto),
+     cópiala completa y sin modificar, con `https://`. Nunca la acortes ni la elimines al resumir el ítem.
    - No incluyas campos vacíos.
 
 6. **Generar el CV.** Escribe el contenido seleccionado y redactado en `contenido.json` dentro de

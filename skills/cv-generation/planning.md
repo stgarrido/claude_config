@@ -21,7 +21,7 @@ Plan para desarrollar la skill que genera un CV adaptado a una oferta de trabajo
 1. **Un contrato de datos entre Claude y los scripts.** Claude hace la parte que requiere criterio (leer la oferta, elegir y redactar bullets) y los scripts la parte determinista (generar el `.docx`, verificar). Para que se entiendan necesitan dos archivos JSON con formato fijo:
    - `job.json`: la oferta extraída y analizada.
    - `cv_content.json`: el contenido ya seleccionado y redactado, listo para renderizar.
-2. **Un script verificador (`check_ats.py`).** Revisa que el `.docx` cumpla las reglas ATS (sin tablas, sin tabulaciones, 1–2 páginas, cobertura de palabras clave) y que **cada bullet venga del maestro** (trazabilidad / honestidad).
+2. **Un script verificador (`check_ats.py`).** Revisa que el `.docx` cumpla las reglas ATS (sin tablas, sin tabulaciones, 1–2 páginas, cobertura de palabras clave) .
 3. **Un paso de aprobación a mitad del flujo.** Antes de generar el archivo, Claude muestra qué bullets eligió y por qué; el usuario aprueba o ajusta.
 4. **Un reporte final.** Palabras clave cubiertas, palabras clave que no tienes (para preparar la entrevista) y de qué ítem del maestro sale cada bullet.
 5. **Casos de prueba** (opcional, carpeta `evals/`): ofertas de ejemplo y tests de los scripts.
@@ -44,7 +44,7 @@ job.json (título, empresa, descripción, idioma)
 [2] Claude analiza: requisitos excluyentes, deseables, palabras clave exactas, seniority, idioma
    │
    ▼
-[3] Claude cruza job.json con cv_master.md → propone selección (IDs de bullets + motivo)
+[3] Claude cruza job.json con cv_master.md → propone selección (bullets elegidos + motivo)
    │
    ▼
 [4] ✋ Usuario aprueba o ajusta la selección
@@ -70,7 +70,7 @@ Reparto de responsabilidades (regla de oro: **lo que se puede verificar con cód
 | Entender la oferta y elegir qué destacar | Claude | Requiere criterio |
 | Redactar y traducir | Claude | Requiere lenguaje |
 | Generar el `.docx` con formato exacto | Script | El formato debe ser idéntico siempre |
-| Verificar reglas ATS y trazabilidad | Script | Resultado reproducible, no "opinión" |
+| Verificar reglas ATS | Script | Resultado reproducible, no "opinión" |
 
 Sin subagentes: el flujo es secuencial, el contexto es pequeño (una oferta y un maestro) y la aprobación del usuario ocurre a mitad del camino, algo que un subagente no puede pedir.
 
@@ -135,7 +135,7 @@ Convenciones:
 ~/.claude/skills/cv-generation/
 ├── SKILL.md                      ← flujo en 8 pasos + reglas generales (~100-150 líneas)
 ├── references/
-│   ├── esquema-master.md         ← formato de cv_master.md (secciones, campos, IDs, etiquetas)
+│   ├── esquema-master.md         ← formato de cv_master.md (secciones, campos, etiquetas)
 │   ├── esquema-json.md           ← contrato de job.json y cv_content.json
 │   ├── seleccion.md              ← criterios para elegir y redactar bullets
 │   └── reglas-ats.md             ← reglas de formato y palabras clave
@@ -242,15 +242,15 @@ Este documento es el que permite que Claude y los scripts trabajen juntos. Debe 
       "inicio": "2024-12",
       "fin": null,
       "bullets": [
-        { "texto": "Desarrollé de principio a fin integraciones de pago...", "origen": "EMPA-01" }
+        "Desarrollé de principio a fin integraciones de pago..."
       ]
     }
   ],
   "educacion": [ { "institucion": "...", "titulo": "...", "inicio": "2014", "fin": "2021",
                    "tesis": "...", "cursos": ["..."] } ],
   "habilidades": [ { "categoria": "Lenguajes", "items": ["Python", "SQL"] } ],
-  "cursos": [ { "texto": "...", "origen": "CUR-01" } ],
-  "actividades": [ { "texto": "...", "origen": "ACT-02" } ],
+  "cursos": ["..."],
+  "actividades": ["..."],
   "referencias": "disponibles_a_solicitud"
 }
 ```
@@ -259,7 +259,6 @@ Decisiones clave del contrato:
 
 - **Fechas en formato máquina (`AAAA-MM`)**; `build_cv.py` las convierte a "Dic 2024" o "Dec 2024" según `idioma`, y `null` a "Presente" / "Present". Así el formato de fechas es siempre uniforme.
 - **Los títulos de sección no van en el JSON**: `build_cv.py` tiene un diccionario `{es: "Experiencia Laboral", en: "Work Experience"}`. Garantiza títulos estándar.
-- **`origen` obligatorio en cada bullet**: es el ID del ítem del maestro. `check_ats.py` verifica que exista. Si Claude inventa algo, no tiene de dónde sacar un ID.
 - **Campos `null` o vacíos no se imprimen.**
 - `referencias`: lista de referencias o el texto `"disponibles_a_solicitud"`.
 
@@ -274,25 +273,23 @@ Decisiones clave del contrato:
 - Las secciones obligatorias: `PERSONAL INFORMATION`, `PROFESSIONAL PROFILE`, `EDUCATION`, `WORK EXPERIENCE`, `Skills & Activities`, `Professional References`.
 - Los nombres exactos de cada campo (ej.: `Job Title` igual en todas las experiencias).
 - Fechas en `AAAA-MM` (el script se encarga del formato final).
-- El formato de ID y etiquetas (5.2).
+- El formato de las etiquetas (5.2).
 
-### 5.2 ID y etiquetas por bullet
+### 5.2 Etiquetas por bullet
 
 ```markdown
 ## Work 4
-- ID: EMPA
 - Company: Empresa A
 - Job Title: Desarrollador Backend
 - Start Date: 2024-12
 - End Date: 2026-11
 - Location: Remoto, Chile
 - Responsibilities:
-    - [EMPA-01] {clave, pagos, python} Desarrollé de principio a fin integraciones de pago...
-    - [EMPA-02] {ia} Contribuí a incorporar Claude Code...
-    - [EMPA-03] {pagos, php, seguridad} Integré un nuevo canal de recaudación...
+    - {clave, pagos, python} Desarrollé de principio a fin integraciones de pago...
+    - {ia} Contribuí a incorporar Claude Code...
+    - {pagos, php, seguridad} Integré un nuevo canal de recaudación...
 ```
 
-- `[EMPA-01]`: ID estable. **Nunca se renumera**; si se borra un bullet, su ID no se reutiliza.
 - `{...}`: etiquetas. Así las preferencias personales quedan en los datos y no escritas en la skill:
   - `clave`: siempre se incluye si el trabajo aparece.
   - Dominio: `pagos`, `fintech`, `seguridad`, `ia`, `hardware`, `datos`...
@@ -300,13 +297,11 @@ Decisiones clave del contrato:
   - `pendiente`: algo aún no realizado (ej.: un curso); la skill no lo incluye o lo recuerda.
 - La cantidad de bullets por trabajo es una **regla general** en `seleccion.md` (por antigüedad), no por nombre de empresa.
 
-Lo mismo para cursos (`[CUR-01]`), actividades (`[ACT-01]`) y habilidades por categoría, para poder filtrarlas según el cargo:
+Lo mismo para cursos, actividades y habilidades por categoría, para poder filtrarlas según el cargo:
 
 ```markdown
 - Hardware digital {hardware}: SystemVerilog (HDL), Arduino, I2C
 ```
-
-`check_ats.py` lee los IDs válidos con una expresión regular sencilla (`^\s*- \[([A-Z]+-\d+)\]`).
 
 ---
 
@@ -345,7 +340,7 @@ Genera un CV en .docx (y PDF) adaptado a una oferta, usando solo contenido de cv
 - Carpeta de salida: output/<AAAA-MM-DD>_<empresa>_<cargo>/
 
 ## Reglas que aplican siempre
-1. Fuerte pero honesto: cada bullet debe salir de un ítem del maestro (campo "origen").
+1. Fuerte pero honesto: cada bullet debe salir de un ítem del maestro.
    Puedes reformular y usar las palabras de la oferta, nunca agregar hechos, cifras o tecnologías.
 2. Idioma del CV = idioma de la oferta.
 3. No modifiques cv_master.md. Si detectas un error en él, avísale al usuario.
@@ -356,7 +351,7 @@ Genera un CV en .docx (y PDF) adaptado a una oferta, usando solo contenido de cv
    <salida>/oferta.txt y ejecuta `python3 scripts/extract_job.py --text <salida>/oferta.txt -o <salida>/job.json`.
 2. **Analizar la oferta.** Completa `analisis` en job.json (formato en references/esquema-json.md).
 3. **Seleccionar.** Lee references/seleccion.md y cv_master.md. Muestra al usuario una tabla:
-   trabajo | IDs elegidos | motivo, más las palabras clave sin respaldo en el maestro.
+   trabajo | bullets elegidos | motivo, más las palabras clave sin respaldo en el maestro.
 4. **Esperar aprobación.** No generes nada hasta que el usuario apruebe o ajuste la selección.
 5. **Redactar.** Escribe <salida>/cv_content.json según references/esquema-json.md y references/reglas-ats.md.
 6. **Generar.** `python3 scripts/build_cv.py <salida>/cv_content.json -o <salida>/CV_<Nombre>_<Empresa>.docx --pdf`
@@ -387,7 +382,7 @@ Con A, `build_cv.py` abre `assets/cv_template_ats.docx` con `zipfile`, conserva 
 5. Respetar `orden_secciones`.
 6. `--pdf`: ejecutar `soffice --headless --convert-to pdf --outdir <dir> <docx>` con `subprocess` (sin `shell=True`).
 7. `argparse` con `--help`, mensajes en español; código de salida 0 = OK, 1 = error de entrada (JSON inválido o campo obligatorio faltante, indicando cuál).
-8. Validar el JSON al inicio (campos obligatorios y `origen` en cada bullet) antes de escribir nada.
+8. Validar el JSON al inicio (campos obligatorios) antes de escribir nada.
 
 ### 6.3 `scripts/check_ats.py`
 
@@ -402,7 +397,6 @@ Recibe el `.docx` (y el `.pdf` si existe), `job.json` y el maestro. Imprime un *
 | Sin texto oculto | No hay `<w:vanish/>`, color blanco (`FFFFFF`) ni tamaño < 16 (8 pt) | error |
 | Fuente | Solo Cambria (en estilos y en cualquier `w:rFonts` del documento). Al convertir a PDF, LibreOffice la reemplaza por Caladea (mismas medidas), así que el conteo de páginas es válido | error |
 | Páginas | `pdfinfo` sobre el PDF: 1 = OK, 2 = aviso, > 2 = error | error/aviso |
-| Trazabilidad | Cada `origen` de `cv_content.json` existe en el maestro | error |
 | Cobertura de palabras clave | % de `analisis.palabras_clave` presentes literalmente (sin distinguir mayúsculas); lista de faltantes | informativo |
 | Palabras clave sin respaldo | Palabras clave que están en el CV pero **no** en el maestro (posible invención) | error |
 
@@ -413,7 +407,6 @@ Recibe el `.docx` (y el `.pdf` si existe), `job.json` y el maestro. Imprime un *
   "avisos": [],
   "paginas": 3,
   "cobertura": { "porcentaje": 83, "faltantes": ["Kubernetes"] },
-  "origenes_invalidos": []
 }
 ```
 
@@ -478,7 +471,7 @@ Cada fase deja algo que funciona y se puede probar por separado.
 ### Fase 1 — Esquema del maestro (≈1 h)
 - [ ] Escribir `references/esquema-master.md`.
 - [ ] Crear `evals/fixtures/cv_master_ejemplo.md` con una persona ficticia que siga el esquema.
-- **Criterio:** todos los bullets del maestro ficticio tienen un ID único (`grep -oE '\[[A-Z]+-[0-9]+\]' evals/fixtures/cv_master_ejemplo.md | sort | uniq -d` → sin resultados).
+- **Criterio:** el maestro ficticio sigue el esquema y la skill lo puede leer sin ambigüedades.
 - Fuera de alcance: llenar o adaptar `data/cv_master.md` real; lo hace la persona (o la futura skill `cv-master`).
 
 ### Fase 2 — Contrato JSON (≈1 h)
@@ -489,12 +482,12 @@ Cada fase deja algo que funciona y se puede probar por separado.
 ### Fase 3 — Plantilla y `build_cv.py` (≈2–3 h)
 - [ ] Dejar `assets/cv_template_ats.docx` con los estilos definitivos (fuente, márgenes, `Heading1`, `ListBullet`).
 - [ ] Implementar `build_cv.py` según la sección 6.2.
-- [ ] Tests: genera un `.docx` válido (abre con `zipfile`, el XML parsea), fechas en ambos idiomas, campos vacíos omitidos, falla con mensaje claro si falta `origen`.
+- [ ] Tests: genera un `.docx` válido (abre con `zipfile`, el XML parsea), fechas en ambos idiomas, campos vacíos omitidos, falla con mensaje claro si falta un campo obligatorio.
 - **Criterio:** `python3 scripts/build_cv.py evals/fixtures/cv_content_ejemplo.json -o /tmp/x.docx --pdf` produce DOCX y PDF de 1 página con el diseño de la plantilla.
 
 ### Fase 4 — `check_ats.py` (≈2 h)
 - [ ] Implementar las verificaciones de la sección 6.3.
-- [ ] Tests: pasa con el `.docx` de la fase 3; falla con un `.docx` con tabla, con `<w:tab/>` y con un `origen` inventado.
+- [ ] Tests: pasa con el `.docx` de la fase 3; falla con un `.docx` con tabla y con `<w:tab/>`.
 - **Criterio:** detecta cada caso de error con su mensaje.
 
 ### Fase 5 — `extract_job.py` (≈2 h)
@@ -534,10 +527,9 @@ Cada fase deja algo que funciona y se puede probar por separado.
 
 | Riesgo | Mitigación |
 |---|---|
-| Claude "mejora" un bullet inventando algo | `origen` obligatorio + `check_ats.py` revisa IDs y palabras clave sin respaldo + regla con motivo en `SKILL.md` |
+| Claude "mejora" un bullet inventando algo | Aprobación del usuario antes de generar + `check_ats.py` revisa palabras clave sin respaldo + regla con motivo en `SKILL.md` |
 | El portal bloquea la lectura | Código 2 → texto pegado; nunca intentar saltarse el bloqueo |
 | El CV pasa de 2 páginas | `pdfinfo` en `check_ats.py` + orden de recorte en `seleccion.md` |
 | Cambiar la plantilla rompe el formato ATS | `check_ats.py` corre siempre después de `build_cv.py`; tests en `evals/tests/` |
 | Datos personales versionados | `data/` y `output/` en `.gitignore` (sección 3.4) |
-| El maestro cambia y los IDs se desordenan | Regla "los IDs nunca se renumeran" en `esquema-master.md` |
 | Incluir algo no realizado | Etiqueta `{pendiente}` + recordatorio en el reporte |
